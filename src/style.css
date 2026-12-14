@@ -1,0 +1,1504 @@
+/*
+ * Two families, served from this origin. The two Amiri Quran files are Google's
+ * own subsets, unchanged: the Arabic one for the Quran text, the Latin one for
+ * the space inside an Arabic line. Changing the space source moves the Arabic
+ * line, so both stay as they are. Cormorant Garamond 300 is subset to the
+ * characters this site draws. See scripts/fonts.sh.
+ */
+@font-face {
+  font-family: 'Amiri Quran';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/amiri-quran-arabic.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB,
+    U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03,
+    U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39,
+    U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54,
+    U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A,
+    U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B,
+    U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+
+/* the space of the Arabic line comes from here, as it did before; this file
+   holds only Amiri's space, so the line stays the same */
+@font-face {
+  font-family: 'Amiri Quran';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/amiri-quran-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF;
+}
+
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('/fonts/cormorant-300.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 300;
+  font-display: swap;
+  src: url('/fonts/cormorant-300-italic.woff2') format('woff2');
+}
+
+:root {
+  --void: #05070c;
+  --blue: #0b1a2b;
+  --gold: #d4af37;
+  --pale: #f5e6b8;
+  --ink: rgba(245, 230, 184, 0.62);
+  --hair: rgba(212, 175, 55, 0.28);
+  --step: 520ms;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 1px;
+}
+
+.search-input:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.skip {
+  position: fixed;
+  left: 12px;
+  top: -60px;
+  z-index: 9;
+  padding: 10px 16px;
+  background: #0b1a2b;
+  border: 1px solid rgba(212, 175, 55, 0.8);
+  color: var(--pale);
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  transition: top 200ms ease;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--void);
+}
+
+body {
+  font-family: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  font-weight: 300;
+  color: var(--pale);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 2.4s ease;
+}
+
+body.ready #stage {
+  opacity: 1;
+}
+
+/* the still frame: what the reader sees before the 3D exists */
+.prelude {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #05070c;
+  transition: opacity 1.6s ease;
+}
+
+.prelude picture,
+.prelude img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.prelude img {
+  object-fit: cover;
+  object-position: center 45%;
+}
+
+body.ready .prelude {
+  opacity: 0;
+}
+
+/*
+ * Light over the still frame, before three.js exists: a slow drift of gold
+ * dust and a breathing glow. It fades out under the 3D, in 600 ms, and it is
+ * off when the reader asks for reduced motion.
+ */
+.glow,
+.dust {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.75;
+  transition: opacity 600ms ease;
+}
+
+.glow {
+  inset: 0;
+  background: radial-gradient(
+    58% 42% at 50% 44%,
+    rgba(212, 175, 55, 0.16),
+    rgba(11, 26, 43, 0.05) 55%,
+    transparent 72%
+  );
+}
+
+/* eight tiny motes: each one is a few pixels of paint, so this stays cheap */
+.dust {
+  inset: 0;
+}
+
+.dust span {
+  position: absolute;
+  bottom: -4%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(245, 230, 184, 0.95) 0,
+    rgba(212, 175, 55, 0.6) 38%,
+    rgba(212, 175, 55, 0) 72%
+  );
+  opacity: 0;
+  animation: rise linear infinite;
+}
+
+.dust span:nth-child(1) { left: 8%; animation-duration: 27s; animation-delay: -2s; }
+.dust span:nth-child(2) { left: 21%; animation-duration: 33s; animation-delay: -14s; }
+.dust span:nth-child(3) { left: 34%; animation-duration: 24s; animation-delay: -19s; }
+.dust span:nth-child(4) { left: 47%; animation-duration: 36s; animation-delay: -7s; }
+.dust span:nth-child(5) { left: 59%; animation-duration: 29s; animation-delay: -24s; }
+.dust span:nth-child(6) { left: 71%; animation-duration: 31s; animation-delay: -11s; }
+.dust span:nth-child(7) { left: 84%; animation-duration: 26s; animation-delay: -16s; }
+.dust span:nth-child(8) { left: 93%; animation-duration: 38s; animation-delay: -4s; }
+
+@keyframes rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.7);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(14px, -104vh, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+body.ready .glow,
+body.ready .dust {
+  opacity: 0;
+}
+
+body.ready .dust span {
+  animation-play-state: paused;
+}
+
+/* scrim so text always reads over the film */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(5, 7, 12, 0.8) 0%, rgba(5, 7, 12, 0) 20%),
+    linear-gradient(0deg, rgba(5, 7, 12, 0.97) 0%, rgba(5, 7, 12, 0.92) 24%, rgba(5, 7, 12, 0.66) 45%, rgba(5, 7, 12, 0.18) 62%, rgba(5, 7, 12, 0) 76%);
+}
+
+.shell {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  padding: calc(20px + env(safe-area-inset-top)) clamp(14px, 5.6vw, 22px) calc(16px + env(safe-area-inset-bottom));
+  gap: 12px;
+  transition: opacity var(--step) ease, filter var(--step) ease;
+}
+
+body.fading .shell {
+  opacity: 0;
+  filter: blur(2px);
+}
+
+body.fading #stage {
+  opacity: 0.12;
+  transition: opacity var(--step) ease;
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.mark,
+.act {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.24em;
+  line-height: 1.6;
+  color: rgba(245, 230, 184, 0.6);
+}
+
+.act {
+  white-space: nowrap;
+}
+
+.mark {
+  color: rgba(245, 230, 184, 0.66);
+  overflow-wrap: anywhere;
+}
+
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.method {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  color: rgba(212, 175, 55, 0.72);
+  text-decoration: none;
+  transition: color 400ms ease;
+}
+
+.method:hover {
+  color: var(--pale);
+}
+
+/* at 200% zoom the header keeps one line per group */
+@media (max-width: 340px) {
+  .top {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .mark {
+    flex: 1 1 100%;
+  }
+
+  .top-right {
+    margin-left: auto;
+  }
+}
+
+.act {
+  color: rgba(212, 175, 55, 0.75);
+}
+
+.sound,
+.recite,
+.retry {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  margin: 0;
+  color: rgba(212, 175, 55, 0.7);
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  cursor: pointer;
+  min-height: 28px;
+  align-items: center;
+  transition: color 400ms ease, opacity 400ms ease;
+}
+
+.sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sound-dot {
+  width: 7px;
+  height: 7px;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  border-radius: 50%;
+  transition: background 500ms ease, box-shadow 500ms ease;
+}
+
+.sound[aria-pressed='true'] .sound-dot {
+  background: var(--gold);
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.7);
+}
+
+.sound:hover,
+.recite:hover,
+.retry:hover {
+  color: var(--pale);
+}
+
+.sound[aria-pressed='true'],
+.recite[aria-pressed='true'] {
+  color: var(--gold);
+}
+
+.air {
+  pointer-events: none;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  max-width: 620px;
+  padding-bottom: 6px;
+}
+
+.scene-head {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.scene-title {
+  margin: 4px 0 0;
+  font-size: clamp(13px, 3.4vw, 18px);
+  text-wrap: balance;
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  line-height: 1.35;
+  color: var(--pale);
+  opacity: 0.9;
+}
+
+.scene-note {
+  margin: 0;
+  max-width: 40ch;
+  font-size: clamp(11px, 2.9vw, 13px);
+  font-style: italic;
+  font-weight: 300;
+  letter-spacing: 0.045em;
+  line-height: 1.55;
+  color: rgba(245, 230, 184, 0.58);
+}
+
+.scripture {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* A fixed reading window, so the ayah landing cannot resize the panel.
+     The pane is sized for the longest ayah we use at a 320-wide phone, but
+     the longest (2:255, 427 Arabic letters and 541 English) needs 470px at
+     that width, more than the cap below, so it scrolls inside the pane. */
+  --pane: 44vh;
+  min-height: var(--pane);
+  max-height: var(--pane);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* No scroll anchoring: the text lands on its own, with no scroll adjust. */
+  overflow-anchor: none;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+  -webkit-mask-image: linear-gradient(180deg, #000 86%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 86%, transparent 100%);
+}
+
+.scripture::-webkit-scrollbar {
+  display: none;
+}
+
+.basmala {
+  margin: 0;
+  flex: none;
+  /* Kept in the flow while the ayah loads, so the Arabic below keeps its place. */
+  min-height: 0;
+  direction: rtl;
+  text-align: right;
+  font-family: 'Amiri Quran', 'Noto Naskh Arabic', 'Traditional Arabic', serif;
+  font-weight: 400;
+  font-size: clamp(14px, 3.9vw, 19px);
+  line-height: 1.9;
+  color: rgba(245, 230, 184, 0.56);
+  letter-spacing: 0.01em;
+}
+
+.basmala[data-hold='true'] {
+  visibility: hidden;
+  min-height: 1.9em;
+}
+
+.arabic {
+  margin: 0;
+  direction: rtl;
+  text-align: right;
+  font-family: 'Amiri Quran', 'Noto Naskh Arabic', 'Traditional Arabic', serif;
+  font-weight: 400;
+  font-size: clamp(17px, 4.5vw, 26px);
+  line-height: 2.1;
+  color: var(--pale);
+  text-shadow: 0 0 26px rgba(212, 175, 55, 0.1), 0 0 70px rgba(212, 175, 55, 0.05);
+  padding-left: 4px;
+  /* The tallest ayah of this size takes 3 lines at a 320-wide phone. The slot
+     is held from the first paint, so the text below never moves when it
+     lands. Spare room stays under the ayah, never between it and the
+     basmala. */
+  flex: none;
+  min-height: 6.3em;
+}
+
+.arabic[data-len='mid'] {
+  font-size: clamp(16px, 4.1vw, 23px);
+  line-height: 2;
+  min-height: 8em;
+}
+
+.arabic[data-len='long'] {
+  font-size: clamp(14px, 3.6vw, 20px);
+  line-height: 1.95;
+  min-height: 9.75em;
+}
+
+.meaning {
+  margin: 0;
+  /* Takes the free room in the fixed pane and gives it back when the text
+     lands, so the reference line under it keeps one place. */
+  flex: 1 0 auto;
+  max-width: 54ch;
+  font-size: clamp(13px, 3.2vw, 16px);
+  font-weight: 300;
+  line-height: 1.62;
+  letter-spacing: 0.008em;
+  color: rgba(245, 230, 184, 0.66);
+}
+
+.meaning[data-state='loading'],
+.meaning[data-state='error'] {
+  font-style: italic;
+  color: rgba(245, 230, 184, 0.42);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 4px;
+  min-height: 14px;
+}
+
+.ref {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.28em;
+  color: rgba(212, 175, 55, 0.66);
+}
+
+.ref:not(:empty)::before {
+  content: '';
+  width: 26px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+  flex: none;
+}
+
+.recite.held {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.recite {
+  align-self: flex-start;
+  color: rgba(212, 175, 55, 0.66);
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+  padding-bottom: 3px;
+}
+
+.ayat {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: 14px;
+  flex: none;
+}
+
+.dot {
+  appearance: none;
+  border: 0;
+  padding: 11px 0;
+  width: 24px;
+  min-height: 24px;
+  background: none;
+  cursor: pointer;
+}
+
+.dot::before {
+  content: '';
+  display: block;
+  height: 1px;
+  background: rgba(245, 230, 184, 0.45);
+  transition: background 400ms ease;
+}
+
+.dot[aria-current='true']::before {
+  background: var(--gold);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(245, 230, 184, 0.09);
+}
+
+.step {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 6px 8px;
+  min-height: 28px;
+  min-width: 28px;
+  font-family: inherit;
+  font-size: 20px;
+  line-height: 1;
+  color: rgba(245, 230, 184, 0.65);
+  cursor: pointer;
+  transition: color 400ms ease, opacity 400ms ease;
+}
+
+.step:hover:not(:disabled) {
+  color: var(--pale);
+}
+
+.step:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+
+.progress {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.progress::-webkit-scrollbar {
+  display: none;
+}
+
+.progress .group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+}
+
+.progress .group + .group {
+  margin-left: 16px;
+  padding-left: 16px;
+  border-left: 1px solid rgba(245, 230, 184, 0.09);
+}
+
+.tick {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 12px 0;
+  min-height: 24px;
+  min-width: 24px;
+  flex: 1;
+  cursor: pointer;
+}
+
+.tick::before {
+  content: '';
+  display: block;
+  height: 1px;
+  background: rgba(245, 230, 184, 0.42);
+  transition: background 700ms ease, opacity 700ms ease;
+}
+
+.tick.on::before {
+  background: rgba(212, 175, 55, 0.58);
+}
+
+.tick.here::before {
+  background: var(--gold);
+}
+
+.tick:hover::before {
+  background: rgba(245, 230, 184, 0.5);
+}
+
+.turn {
+  margin: 6px 0 0;
+  max-width: 42ch;
+  font-size: clamp(11px, 2.9vw, 13px);
+  font-style: italic;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  color: rgba(212, 175, 55, 0.74);
+  border-left: 1px solid rgba(212, 175, 55, 0.4);
+  padding-left: 12px;
+}
+
+.retry {
+  margin-left: 6px;
+  color: var(--gold);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+  padding-bottom: 1px;
+}
+
+.noscript {
+  position: fixed;
+  inset: auto 0 0;
+  padding: 24px;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--pale);
+  background: rgba(5, 7, 12, 0.92);
+}
+
+.noscript p {
+  margin: 0 0 8px;
+  max-width: 52ch;
+}
+
+/* ------------------------------------------------------------- act 3 room */
+
+body.in-room .shell {
+  grid-template-rows: auto 0 minmax(0, 1fr) auto;
+}
+
+body.in-room .top {
+  grid-row: 1;
+}
+
+body.in-room .air {
+  grid-row: 2;
+  height: 0;
+}
+
+body.in-room .panel {
+  display: none;
+}
+
+body.in-room .nav {
+  grid-row: 4;
+}
+
+@media (min-width: 900px) {
+  body.in-room .nav {
+    max-width: 720px;
+    width: 100%;
+    margin-inline: auto;
+  }
+}
+
+.room {
+  grid-row: 3;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  max-width: 700px;
+  padding-bottom: 10px;
+  -webkit-mask-image: linear-gradient(180deg, #000 92%, rgba(0, 0, 0, 0.2) 100%);
+  mask-image: linear-gradient(180deg, #000 92%, rgba(0, 0, 0, 0.2) 100%);
+}
+
+.room::-webkit-scrollbar {
+  display: none;
+}
+
+.room-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.room-kicker {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.26em;
+  color: rgba(212, 175, 55, 0.72);
+}
+
+.room-title {
+  margin: 0;
+  font-size: clamp(22px, 6vw, 32px);
+  text-wrap: balance;
+  font-weight: 300;
+  line-height: 1.16;
+  letter-spacing: 0.02em;
+  color: rgba(245, 230, 184, 0.94);
+}
+
+.room-note {
+  margin: 0;
+  max-width: 54ch;
+  font-size: clamp(13px, 3.2vw, 15px);
+  text-wrap: pretty;
+  font-style: italic;
+  font-weight: 300;
+  line-height: 1.6;
+  color: rgba(245, 230, 184, 0.58);
+}
+
+.room-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+/* rows that are links now: no underline, the border does that job */
+.theme-row,
+.case-row,
+.hit,
+.link {
+  text-decoration: none;
+}
+
+/* a link keeps the box its button had, so the tap target stays the same */
+.link {
+  display: inline-block;
+}
+
+.case-row {
+  display: block;
+}
+
+/* the veil: one line at the foot of the body, so the page does not read as empty */
+.veil-note {
+  margin: auto 0 0;
+  padding-top: 26px;
+  max-width: 44ch;
+  font-size: clamp(13px, 3.5vw, 15px);
+  text-wrap: pretty;
+  font-style: italic;
+  font-weight: 300;
+  line-height: 1.6;
+  color: rgba(245, 230, 184, 0.58);
+}
+
+.map-hint {
+  margin: 0;
+  max-width: 52ch;
+  font-size: clamp(13px, 3.3vw, 14px);
+  font-style: italic;
+  font-weight: 300;
+  line-height: 1.55;
+  color: rgba(245, 230, 184, 0.58);
+}
+
+/* the veil: three rungs, one at a time */
+.rung {
+  padding: 22px 0 4px;
+  border-top: 1px solid rgba(245, 230, 184, 0.12);
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity 900ms ease, transform 900ms ease;
+}
+
+.rung.shown {
+  opacity: 1;
+  transform: none;
+}
+
+.rung-label {
+  margin: 0 0 8px;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.3em;
+  color: rgba(212, 175, 55, 0.78);
+}
+
+.rung-text {
+  margin: 0;
+  max-width: 44ch;
+  font-size: clamp(15px, 4vw, 18px);
+  text-wrap: pretty;
+  font-weight: 300;
+  line-height: 1.55;
+  color: rgba(245, 230, 184, 0.72);
+}
+
+/* three themes */
+.theme-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.theme-row {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-top: 1px solid rgba(245, 230, 184, 0.09);
+  padding: 20px 0;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: opacity 400ms ease;
+}
+
+.theme-row:last-child {
+  border-bottom: 1px solid rgba(245, 230, 184, 0.09);
+}
+
+.theme-title {
+  font-size: clamp(15px, 4vw, 18px);
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  color: rgba(245, 230, 184, 0.86);
+}
+
+.theme-note {
+  font-size: clamp(12px, 3.1vw, 14px);
+  font-style: italic;
+  font-weight: 300;
+  line-height: 1.55;
+  color: rgba(245, 230, 184, 0.56);
+  max-width: 52ch;
+}
+
+.theme-row:hover .theme-title,
+.theme-row:focus-visible .theme-title {
+  color: var(--gold);
+}
+
+/* ten case titles */
+.case-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.case-list li + li .case-row {
+  border-top: 1px solid rgba(245, 230, 184, 0.11);
+}
+
+.case-list li:last-child .case-row {
+  border-bottom: 1px solid rgba(245, 230, 184, 0.11);
+}
+
+.case-row {
+  appearance: none;
+  background: none;
+  border: 0;
+  width: 100%;
+  padding: 16px 0;
+  text-align: left;
+  font-family: inherit;
+  font-size: clamp(13px, 3.3vw, 14px);
+  font-weight: 300;
+  letter-spacing: 0.11em;
+  line-height: 1.5;
+  color: rgba(245, 230, 184, 0.74);
+  cursor: pointer;
+  transition: color 400ms ease;
+}
+
+.case-row:hover,
+.case-row:focus-visible {
+  color: var(--gold);
+}
+
+/* one case */
+.sec {
+  padding: 20px 0 4px;
+  border-top: 1px solid rgba(245, 230, 184, 0.08);
+}
+
+.sec:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.sec-label {
+  margin: 0 0 9px;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  color: rgba(212, 175, 55, 0.66);
+}
+
+.sec-text {
+  margin: 0;
+  max-width: 62ch;
+  font-size: clamp(15px, 3.9vw, 17px);
+  text-wrap: pretty;
+  font-weight: 300;
+  line-height: 1.62;
+  color: rgba(245, 230, 184, 0.74);
+}
+
+.rec {
+  margin-bottom: 12px;
+  color: rgba(245, 230, 184, 0.7);
+}
+
+.rec:last-child {
+  margin-bottom: 0;
+}
+
+.src {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.src li {
+  font-size: clamp(13px, 3.3vw, 14px);
+  font-weight: 300;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: rgba(245, 230, 184, 0.6);
+}
+
+.room-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px 24px;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  border-top: 1px solid rgba(245, 230, 184, 0.09);
+  margin-top: auto;
+}
+
+.link {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: rgba(212, 175, 55, 0.82);
+  cursor: pointer;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.26);
+  transition: opacity 700ms ease, color 400ms ease;
+}
+
+.link.reveal {
+  opacity: 0;
+}
+
+.link.reveal.shown {
+  opacity: 1;
+}
+
+.link:hover {
+  color: var(--pale);
+}
+
+.method-sec .sec-text + .sec-text {
+  margin-top: 10px;
+}
+
+.method-list {
+  gap: 10px;
+}
+
+.method-list li {
+  position: relative;
+  padding-left: 14px;
+}
+
+.method-list li::before {
+  content: '\2014';
+  position: absolute;
+  left: 0;
+  color: rgba(212, 175, 55, 0.66);
+}
+
+.tagline {
+  margin: 10px 0 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.26em;
+  color: rgba(212, 175, 55, 0.78);
+}
+
+.not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  padding-top: 4px;
+}
+
+@media (max-width: 719px) {
+  .sound,
+  .recite,
+  .link,
+  .step,
+  .case-step,
+  .method {
+    min-height: 44px;
+  }
+
+  .recite {
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  .step {
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  .dot {
+    width: 44px;
+    min-height: 44px;
+  }
+
+  .tick {
+    padding: 15px 0;
+  }
+}
+
+/* the map */
+.map-view {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 100%;
+}
+
+.map-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.map-grid line {
+  stroke: rgba(245, 230, 184, 0.07);
+  stroke-width: 0.25;
+}
+
+.map-land {
+  fill: rgba(245, 230, 184, 0.07);
+  stroke: rgba(245, 230, 184, 0.24);
+  stroke-width: 0.22;
+}
+
+.map-dot {
+  cursor: pointer;
+  opacity: 0.82;
+  transition: opacity 300ms ease;
+}
+
+.map-dot:hover,
+.map-dot:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  stroke: #f5e6b8;
+  stroke-width: 0.6;
+}
+
+.map-dot.sel {
+  opacity: 1;
+  stroke: #f5e6b8;
+  stroke-width: 0.5;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(245, 230, 184, 0.58);
+}
+
+.legend-mark {
+  display: block;
+  width: 16px;
+  height: 1px;
+}
+
+.map-detail {
+  min-height: 104px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(245, 230, 184, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.map-label {
+  margin: 0;
+  font-size: clamp(15px, 4vw, 18px);
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  color: rgba(245, 230, 184, 0.9);
+}
+
+.map-where {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  color: rgba(212, 175, 55, 0.74);
+}
+
+.map-why {
+  margin: 0;
+  max-width: 52ch;
+  font-size: clamp(13px, 3.5vw, 15px);
+  font-weight: 300;
+  line-height: 1.55;
+  color: rgba(245, 230, 184, 0.62);
+}
+
+.map-detail .link {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+/* search */
+.search-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.search-input {
+  width: 100%;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+  border-radius: 0;
+  padding: 8px 0;
+  color: var(--pale);
+  font-family: inherit;
+  font-size: clamp(18px, 5vw, 24px);
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  outline: none;
+  appearance: none;
+}
+
+.search-input::placeholder {
+  color: rgba(245, 230, 184, 0.26);
+  font-style: italic;
+}
+
+.search-input:focus {
+  border-bottom-color: rgba(212, 175, 55, 0.72);
+}
+
+.search-note {
+  margin: 0;
+  min-height: 12px;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(245, 230, 184, 0.56);
+}
+
+.hits {
+  display: flex;
+  flex-direction: column;
+}
+
+.hit {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-top: 1px solid rgba(245, 230, 184, 0.09);
+  padding: 14px 0;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: inherit;
+}
+
+.hit-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.hit-title {
+  font-size: clamp(14px, 3.8vw, 16px);
+  font-weight: 300;
+  letter-spacing: 0.05em;
+  color: rgba(245, 230, 184, 0.86);
+  transition: color 300ms ease;
+}
+
+.hit-theme {
+  flex: none;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(212, 175, 55, 0.72);
+}
+
+.hit-line {
+  font-size: clamp(13px, 3.3vw, 14px);
+  font-weight: 300;
+  line-height: 1.5;
+  color: rgba(245, 230, 184, 0.6);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hit mark {
+  background: none;
+  color: var(--pale);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgba(212, 175, 55, 0.65);
+  text-underline-offset: 3px;
+}
+
+.hit:hover .hit-title,
+.hit:focus-visible .hit-title {
+  color: var(--gold);
+}
+
+.share-note {
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(212, 175, 55, 0.72);
+}
+
+.case-steps {
+  display: flex;
+  gap: 18px;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.case-step {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font-family: inherit;
+  font-size: clamp(12px, 3vw, 13px);
+  font-style: italic;
+  font-weight: 300;
+  color: rgba(245, 230, 184, 0.62);
+  cursor: pointer;
+  min-height: 28px;
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 400ms ease;
+}
+
+.case-step:hover:not(:disabled) {
+  color: var(--gold);
+}
+
+.case-step:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+
+@media (min-width: 900px) {
+  .room {
+    max-width: 720px;
+    gap: 32px;
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  .room-title {
+    font-size: 40px;
+  }
+
+  .rung-text {
+    font-size: 20px;
+    max-width: 46ch;
+  }
+
+  .sec-text {
+    font-size: 18px;
+  }
+
+  .case-row {
+    font-size: 15px;
+  }
+}
+
+@media (min-width: 900px) {
+  .shell {
+    padding: 34px 56px 30px;
+  }
+
+  .mark,
+  .act,
+  .sound,
+  .recite,
+  .ref,
+  .method {
+    font-size: 10px;
+  }
+
+  .scene-note {
+    color: rgba(245, 230, 184, 0.56);
+  }
+
+  .panel {
+    max-width: 660px;
+    gap: 32px;
+    padding-bottom: 26px;
+  }
+
+  .scripture {
+    --pane: 54vh;
+    gap: 16px;
+  }
+
+  .scene-title {
+    font-size: 24px;
+    letter-spacing: 0.2em;
+  }
+
+  .scene-note {
+    font-size: 14px;
+  }
+
+  .arabic {
+    font-size: 34px;
+    line-height: 2.15;
+  }
+
+  .arabic[data-len='mid'] {
+    font-size: 29px;
+  }
+
+  .arabic[data-len='long'] {
+    font-size: 24px;
+  }
+
+  .meaning {
+    font-size: 17px;
+    max-width: 56ch;
+  }
+
+  .nav {
+    max-width: 660px;
+  }
+}
+
+/* On a narrow phone the pane is too short for the longest translation (2:255
+   is 11 lines at 320). Hold that much room, so the reference row below it
+   keeps one place. Wider screens fit the text inside the pane instead. */
+@media (max-width: 359px) {
+  .meaning {
+    min-height: 17.82em;
+  }
+
+  /* One slot for every size class here: the loading state has no ayah yet, so
+     a class of its own would settle by a line when the text lands. */
+  .arabic,
+  .arabic[data-len='mid'],
+  .arabic[data-len='long'] {
+    min-height: 137px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .dust {
+    display: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  .prelude span {
+    animation: none;
+  }
+}

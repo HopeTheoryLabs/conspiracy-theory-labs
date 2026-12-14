@@ -1,0 +1,24 @@
+{
+  "name": "conspiracy-theory-labs",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && node scripts/share.mjs && vite build && node scripts/inline-css.mjs",
+    "preview": "vite preview --host 0.0.0.0",
+    "share": "node scripts/share.mjs"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@types/three": "^0.187.0",
+    "axe-core": "^4.14.1",
+    "playwright": "^1.66.0",
+    "sharp": "^0.35.6",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10"
+  }
+}

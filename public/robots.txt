@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://conspiracy-theory-labs-9wfzu7.freebuff.site/sitemap.xml

@@ -1,0 +1,177 @@
+import type { CaseFile } from './types';
+
+/** The Hidden Past — ten case files, text as written in act3-cases.json. */
+export const PAST: CaseFile[] = [
+  {
+    n: 1,
+    slug: 'giza-pyramids',
+    theme: 'hidden-past',
+    title: 'The pyramids and who built them',
+    claim: 'The Giza pyramids were built by slaves, or by a lost technology we cannot repeat.',
+    first:
+      'The lost-technology version is modern. Erich von Daniken made it popular in Chariots of the Gods, 1968.',
+    record: [
+      'The Wadi al-Jarf papyri, found in 2013 and published by Pierre Tallet from 2014, include the log of an official named Merer. It records boat crews moving limestone for the Great Pyramid.',
+      "A workers village and cemetery lie south of the plateau. Mark Lehner's Giza Plateau Mapping Project has dug there since the 1980s and found bakeries, fish bones and healed bones: a fed workforce, not a disposable one.",
+      'Herodotus, writing in the 5th century BCE, says the work went in three-month relays of 100,000 men. He was told this 2,000 years after the fact, so treat it as hearsay.',
+    ],
+    gap: 'No one has a fully proven method for raising and fitting the granite blocks and the fine white casing. The written record of the building itself is thin.',
+    changeMind:
+      'For the sceptic: a modern crew raising a 60-tonne granite block with the tools of 2500 BCE. For the believer in a lost technology: one tool, one machine or one written instruction from the period that we cannot explain.',
+    sources: [
+      "Merer's log, Wadi al-Jarf papyri (Tallet, 2014 and after)",
+      'Giza Plateau Mapping Project reports (Lehner)',
+      'Herodotus, Histories, Book 2',
+    ],
+  },
+  {
+    n: 2,
+    slug: 'atlantis',
+    theme: 'hidden-past',
+    title: 'Atlantis',
+    claim: 'Plato described a real island civilisation that sank, and its ruins are still under the sea.',
+    first:
+      'Plato, in Timaeus and Critias, about 360 BCE. Every later telling goes back to these two dialogues.',
+    record: [
+      'Plato sets the story 9,000 years before Solon and says it reached Athens through Egypt. He also says Athens defeated Atlantis, which does not match any known war.',
+      'He uses the story to argue about the ideal state. Most classicists read it as a political myth, not a report.',
+      'No excavation has ever produced a dated city that matches the size, the date and the layout Plato gives.',
+    ],
+    gap: 'Most of the sea floor and many shallow shelves are unexamined. Some claimed sites, such as the area around Thera, are real Bronze Age ruins, but they do not match Plato.',
+    changeMind: "A dug, dated urban site with Plato's ring plan and a destruction layer at his date. Nothing less will do.",
+    sources: ['Plato, Timaeus 24e-25d; Critias', 'Excavations at Akrotiri, Thera (Marinatos, 1967 onward)'],
+  },
+  {
+    n: 3,
+    slug: 'gobekli-tepe',
+    theme: 'hidden-past',
+    title: 'Gobekli Tepe',
+    claim: 'A temple older than farming was built by an unknown advanced people, and then deliberately buried.',
+    first:
+      'Klaus Schmidt and the German Archaeological Institute began digging in 1995. The claim spread widely after 2008.',
+    record: [
+      'The site in south-east Turkey is dated to about 9500-8000 BCE by its excavators, before local farming.',
+      'The enclosures were built, used, and then filled in on purpose. That filling is why the pillars survived.',
+      'The builders were hunter-gatherers. Wild game, wild grain and no domesticates are found in the early layers.',
+    ],
+    gap: 'We do not know who they were as a people, what they believed, or why they buried their own temple. No writing exists from the site.',
+    changeMind: 'A dated burial or settlement with the same tool kit and a clear link to the enclosures would close much of it.',
+    sources: ['Schmidt, Gobekli Tepe excavations, German Archaeological Institute', 'Site reports in Neo-Lithics'],
+  },
+  {
+    n: 4,
+    slug: 'mohenjo-daro',
+    theme: 'hidden-past',
+    title: "The 'nuclear' ruins of Mohenjo-daro",
+    claim: 'Radioactive skeletons and melted walls prove an ancient nuclear war in the Indus valley.',
+    first:
+      "The nuclear reading is late 20th century, in popular paperbacks and early web pages. It borrows from the Mahabharata's descriptions of celestial weapons.",
+    record: [
+      'The site was dug from 1922 by R. D. Marshall and later teams. Their reports describe ordinary burials, not mass death in the streets.',
+      'Independent radiation checks of the site and the bones have not shown levels above local background.',
+      "The 'melted' pieces are fired brick and kiln slag, common in a brick-building culture.",
+    ],
+    gap: 'The decline of the Indus cities is still argued: river change, trade collapse, drought, or all three. The end is genuinely unsettled.',
+    changeMind: 'A published measurement of trinitite-like glass or fission products at the site, done by an independent laboratory.',
+    sources: ['Marshall, Mohenjo-daro and the Indus Civilization, 1931', 'Harappa Archaeological Research Project reports'],
+  },
+  {
+    n: 5,
+    slug: 'the-flood',
+    theme: 'hidden-past',
+    title: 'The flood that everyone remembers',
+    claim: 'Almost every culture has a flood story, so one global flood must have happened.',
+    first: "The comparison is old, but James Frazer's folklore collections around 1900 made it a standard argument.",
+    record: [
+      'Flood stories are common, but they differ in cause, survivor and scale, and many come from river cultures where floods are yearly.',
+      'The Mesopotamian flood tablet, Tablet XI of Gilgamesh, was read in 1872 and is close to the Biblical account in shape.',
+      'Leonard Woolley found a thick silt layer at Ur in 1929. It is a local river deposit, and it sits at a different depth from site to site, not one worldwide band.',
+    ],
+    gap: 'No single global flood layer exists in the geological record, and sea-level rise after the ice age did drown large coastal plains over thousands of years.',
+    changeMind: 'A worldwide sediment layer of the same age on every continent, with matching human destruction above it.',
+    sources: ['Gilgamesh, Tablet XI', 'Woolley, Ur Excavations, 1929', 'Frazer, Folklore in the Old Testament, 1918'],
+  },
+  {
+    n: 6,
+    slug: 'isa-in-india',
+    theme: 'hidden-past',
+    title: 'Isa after the cross',
+    claim: 'Isa survived the crucifixion and travelled east, and his grave is in Kashmir.',
+    first:
+      "The claim appears in 1894 with Nicolas Notovitch's book, then again in 1895 in Mirza Ghulam Ahmad's writing. Both are modern.",
+    record: [
+      'Tacitus, Josephus and Pliny the Younger mention him within about 80 years, and none places him outside Roman Judea.',
+      'The Quran is clear that he was not killed and not crucified (An-Nisa 4:157). It does not say where he went.',
+      "The Kashmir tomb called Rozabal is a local shrine. Its identification with Isa is 19th century and is not accepted by the shrine's own keepers or by historians.",
+    ],
+    gap: 'The years between his childhood and his mission are not recorded anywhere, in any source. That silence is real, and it is what the stories fill.',
+    changeMind: 'A dated first-century document, in any language, that places him east of Judea.',
+    sources: ['Quran 4:157 (fetch the text, never type it)', 'Tacitus, Annals 15.44', 'Josephus, Antiquities 18'],
+  },
+  {
+    n: 7,
+    slug: 'giant-skeletons',
+    theme: 'hidden-past',
+    title: 'The bones in the basement',
+    claim: 'Museums hold giant human skeletons and hide them, because they would break the accepted story.',
+    first:
+      'The modern form follows 19th-century newspaper hoaxes, above all the Cardiff Giant of 1869, carved and buried to be found.',
+    record: [
+      'No museum on earth holds a catalogued human skeleton far outside normal height. Such a find would be the most published object in the building.',
+      'Very tall people exist and are documented: Robert Wadlow reached 2.72 m, with medical records and photographs.',
+      'Human remains must be reported and curated under law in most countries, which leaves no quiet route to hide a find.',
+    ],
+    gap: 'Old excavation reports sometimes describe giant bones. On inspection these are usually animal bones, mis-measurements, or ordinary people described in a tall tale. The reports are worth reading, not hiding.',
+    changeMind:
+      'One catalogued, photographed, independently measured skeleton over 3 m, in a known collection, with its context.',
+    sources: ['Cardiff Giant records, 1869-70', 'Medical literature on gigantism and acromegaly', 'Museum accession policies'],
+  },
+  {
+    n: 8,
+    slug: 'library-of-alexandria',
+    theme: 'hidden-past',
+    title: 'One fire, all knowledge',
+    claim: 'A single fire destroyed the Library of Alexandria and with it the knowledge of the ancient world.',
+    first: 'The single-fire version is a later simplification. Ancient writers describe several separate blows.',
+    record: [
+      "Julius Caesar's fire in 48 BCE damaged part of the harbour area. Ancient accounts differ on how much of the library it reached.",
+      'The institution declined over centuries through lost funding, purges under Ptolemy VIII, and war under Aurelian in the 270s CE.',
+      'Scholarship had already moved to other cities. Copies of much of the work existed elsewhere, and what we lost, we lost mostly through neglect and copying failure, not one night.',
+    ],
+    gap: 'No one knows how large the collection was. Estimates from 40,000 to 700,000 scrolls are all guesses.',
+    changeMind: 'A contemporary inventory or catalogue from the library itself. None has been found.',
+    sources: ['Plutarch, Caesar 49', 'Ammianus Marcellinus, Res Gestae 22', 'Modern histories of the Museion'],
+  },
+  {
+    n: 9,
+    slug: 'baghdad-battery',
+    theme: 'hidden-past',
+    title: 'The Baghdad battery',
+    claim: 'Clay jars found near Baghdad were electric cells, so the ancient world had electricity.',
+    first: 'Wilhelm Konig catalogued the jars in the 1930s, and his report is where the battery reading starts.',
+    record: [
+      'The jars match known scroll containers from the same period, used to protect papyrus.',
+      "Replicas filled with vinegar do produce about 0.5 to 2 volts. That is a fact about the replica, not about the original's purpose.",
+      'No wires, no conductors and no lamps were found with the jars. An electric device needs a circuit.',
+    ],
+    gap: 'The original contents were not recorded when the jars were found, so the purpose cannot be settled from the objects alone.',
+    changeMind: 'A jar found with a conductor, a lamp, or residue of an electrolyte, recorded at the moment of discovery.',
+    sources: ["Konig's 1930s report on the Khujut Rabu finds", 'Replication studies in popular science journals'],
+  },
+  {
+    n: 10,
+    slug: 'voynich-manuscript',
+    theme: 'hidden-past',
+    title: 'The book no one can read',
+    claim: 'The Voynich manuscript is a code from a lost civilisation, or a message from outside this world.',
+    first: 'Wilfrid Voynich bought it in 1912, and the mystery industry around it starts there.',
+    record: [
+      'The vellum was carbon-dated at the University of Arizona in 2009 to between 1404 and 1438.',
+      'The ink and the hand fit that period. The drawings show plants, baths and star charts in a European style.',
+      'Its statistics do not look like any known natural language, which is why it resists every crib and every machine attempt so far.',
+    ],
+    gap: 'No decipherment exists. We do not know if it is a cipher, a lost language, or a well-made hoax.',
+    changeMind: 'A readable passage that predicts the next, checked by others. Or a dated workshop record that names its maker.',
+    sources: ['University of Arizona radiocarbon result, 2009', 'Yale Beinecke Library scans of the manuscript'],
+  },
+];
