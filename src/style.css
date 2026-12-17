@@ -251,6 +251,15 @@ body::after {
   padding: calc(20px + env(safe-area-inset-top)) clamp(14px, 5.6vw, 22px) calc(16px + env(safe-area-inset-bottom));
   gap: 12px;
   transition: opacity var(--step) ease, filter var(--step) ease;
+  /* At 200% text zoom on a small phone the panel and the nav can be taller
+     than the screen: let the shell scroll instead of cutting them off. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.shell::-webkit-scrollbar {
+  display: none;
 }
 
 body.fading .shell {
@@ -409,6 +418,85 @@ body.fading #stage {
   opacity: 0.9;
 }
 
+.scene-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  min-height: 28px;
+}
+
+/* the two panel actions sit together at the right of the kicker row */
+.scene-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 14px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+/* same size and colour as the share button beside it, without breaking the words */
+.scene-kicker .scene-cases {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  text-align: left;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  line-height: 1.3;
+  color: rgba(212, 175, 55, 0.66);
+  border-bottom-color: rgba(212, 175, 55, 0.22);
+}
+
+.share-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.share-wrap .share-note {
+  position: absolute;
+  top: calc(100% + 2px);
+  right: 0;
+  white-space: nowrap;
+}
+
+.share {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  margin: 0;
+  min-height: 28px;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(212, 175, 55, 0.66);
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+  line-height: 1.3;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+  transition: color 400ms ease;
+}
+
+.share:hover {
+  color: var(--pale);
+}
+
 .scene-note {
   margin: 0;
   max-width: 40ch;
@@ -446,6 +534,17 @@ body.fading #stage {
   display: none;
 }
 
+.ayah-live {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1 0 auto;
+}
+
+.ayah-live.is-error {
+  flex: 0 0 auto;
+}
+
 .basmala {
   margin: 0;
   flex: none;
@@ -477,24 +576,22 @@ body.fading #stage {
   color: var(--pale);
   text-shadow: 0 0 26px rgba(212, 175, 55, 0.1), 0 0 70px rgba(212, 175, 55, 0.05);
   padding-left: 4px;
-  /* The tallest ayah of this size takes 3 lines at a 320-wide phone. The slot
-     is held from the first paint, so the text below never moves when it
-     lands. Spare room stays under the ayah, never between it and the
-     basmala. */
+  /* One slot for every length class, sized for the longest ayah: 5 lines of
+     the long size. The loading state and the landed ayah always hold the
+     same height, so the text below never moves when the ayah lands. Spare
+     room stays under the ayah, never between it and the basmala. */
   flex: none;
-  min-height: 6.3em;
+  min-height: calc(9.75 * clamp(14px, 3.6vw, 20px));
 }
 
 .arabic[data-len='mid'] {
   font-size: clamp(16px, 4.1vw, 23px);
   line-height: 2;
-  min-height: 8em;
 }
 
 .arabic[data-len='long'] {
   font-size: clamp(14px, 3.6vw, 20px);
   line-height: 1.95;
-  min-height: 9.75em;
 }
 
 .meaning {
@@ -544,6 +641,41 @@ body.fading #stage {
   background: currentColor;
   opacity: 0.55;
   flex: none;
+}
+
+.recite-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  flex: none;
+}
+
+.recite-row .retry {
+  margin-left: 0;
+}
+
+.recite-note {
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: rgba(245, 230, 184, 0.6);
+}
+
+.stage-note {
+  position: fixed;
+  z-index: 3;
+  top: calc(62px + env(safe-area-inset-top));
+  right: clamp(14px, 5.6vw, 22px);
+  margin: 0;
+  max-width: min(46vw, 280px);
+  text-align: right;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  line-height: 1.6;
+  color: rgba(245, 230, 184, 0.5);
+  pointer-events: none;
 }
 
 .recite.held {
@@ -747,6 +879,10 @@ body.in-room .nav {
   }
 }
 
+.room[hidden] {
+  display: none;
+}
+
 .room {
   grid-row: 3;
   min-height: 0;
@@ -760,6 +896,12 @@ body.in-room .nav {
   padding-bottom: 10px;
   -webkit-mask-image: linear-gradient(180deg, #000 92%, rgba(0, 0, 0, 0.2) 100%);
   mask-image: linear-gradient(180deg, #000 92%, rgba(0, 0, 0, 0.2) 100%);
+}
+
+/* at the end of the scroll the fade steps aside, so the footer stays full contrast */
+.room.at-end {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 .room::-webkit-scrollbar {
@@ -978,6 +1120,8 @@ body.in-room .nav {
   margin: 0 0 9px;
   font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 9px;
+  font-weight: 400;
+  line-height: normal;
   letter-spacing: 0.24em;
   color: rgba(212, 175, 55, 0.66);
 }
@@ -1016,6 +1160,227 @@ body.in-room .nav {
   line-height: 1.5;
   letter-spacing: 0.02em;
   color: rgba(245, 230, 184, 0.6);
+}
+
+/* the sources index: every source named in the cases, then the cases that cite it */
+.method-more {
+  margin: 12px 0 0;
+}
+
+/* a source name in a case opens its entry in the sources index */
+.src-link {
+  color: rgba(245, 230, 184, 0.74);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+  overflow-wrap: anywhere;
+  transition: color 300ms ease, border-color 300ms ease;
+}
+
+.src-link:hover {
+  color: var(--pale);
+  border-bottom-color: rgba(212, 175, 55, 0.7);
+}
+
+/* the timeline: one vertical line, grouped by act and prophet */
+.veil-more {
+  margin: 10px 0 0;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 24px;
+  position: relative;
+  max-width: 560px;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 9px;
+  bottom: 9px;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.55), rgba(212, 175, 55, 0.22));
+}
+
+.tl-group {
+  position: relative;
+}
+
+.tl-group + .tl-group {
+  margin-top: 26px;
+}
+
+.tl-group-label {
+  position: relative;
+  margin: 0 0 12px;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  color: rgba(212, 175, 55, 0.72);
+}
+
+.tl-group-label::before {
+  content: '';
+  position: absolute;
+  left: -24px;
+  top: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(212, 175, 55, 0.85);
+  background: var(--void);
+}
+
+.tl-scenes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tl-item {
+  position: relative;
+  padding-bottom: 15px;
+}
+
+.tl-item:last-child {
+  padding-bottom: 0;
+}
+
+.tl-item::before {
+  content: '';
+  position: absolute;
+  left: -23px;
+  top: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(212, 175, 55, 0.82);
+}
+
+.tl-title {
+  display: inline-block;
+  padding: 4px 0;
+  font-size: clamp(15px, 3.9vw, 17px);
+  font-weight: 300;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  color: rgba(245, 230, 184, 0.88);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.24);
+  overflow-wrap: anywhere;
+  transition: color 300ms ease, border-color 300ms ease;
+}
+
+.tl-title:hover {
+  color: var(--pale);
+  border-bottom-color: rgba(212, 175, 55, 0.7);
+}
+
+.tl-refs {
+  margin: 2px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: rgba(212, 175, 55, 0.66);
+}
+
+.tl-sep {
+  color: rgba(245, 230, 184, 0.3);
+}
+
+.source-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid rgba(245, 230, 184, 0.1);
+}
+
+.source-item {
+  padding: 14px 0 12px;
+  border-bottom: 1px solid rgba(245, 230, 184, 0.08);
+  transition: background-color 500ms ease, box-shadow 500ms ease;
+}
+
+.source-item.found {
+  background-color: rgba(212, 175, 55, 0.1);
+  box-shadow: inset 2px 0 0 rgba(212, 175, 55, 0.85);
+}
+
+.source-item.found .source-name {
+  color: var(--pale);
+}
+
+.source-name {
+  margin: 0 0 4px;
+  font-size: clamp(15px, 3.9vw, 17px);
+  font-weight: 300;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  color: rgba(245, 230, 184, 0.86);
+  overflow-wrap: anywhere;
+}
+
+.source-read {
+  display: inline-block;
+  margin-left: 0.7em;
+  padding: 3px 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 0.68em;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  color: rgba(212, 175, 55, 0.9);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+}
+
+.source-read:hover,
+.source-read:focus-visible {
+  color: var(--pale);
+  border-bottom-color: rgba(212, 175, 55, 0.7);
+}
+
+.source-cite {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.source-cite-label {
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  color: rgba(245, 230, 184, 0.42);
+}
+
+.source-case {
+  display: inline-block;
+  padding: 6px 0;
+  font-size: clamp(13px, 3.4vw, 15px);
+  font-weight: 300;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: rgba(212, 175, 55, 0.9);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.26);
+  overflow-wrap: anywhere;
+}
+
+.source-case:hover {
+  color: var(--pale);
+}
+
+.source-sep {
+  color: rgba(245, 230, 184, 0.35);
 }
 
 .room-foot {
@@ -1096,9 +1461,21 @@ body.in-room .nav {
   .recite,
   .link,
   .step,
-  .case-step,
   .method {
     min-height: 44px;
+  }
+
+  /* The share button and the cases link keep their 44px tap area without making the scene head taller. */
+  .scene-kicker {
+    min-height: 14px;
+  }
+
+  .scene-actions {
+    gap: 10px 12px;
+  }
+
+  .scene-kicker .share {
+    margin-block: -15px;
   }
 
   .recite {
@@ -1122,6 +1499,11 @@ body.in-room .nav {
 }
 
 /* the map */
+/* before the room route fills it, the empty room takes no space */
+body.in-room .room[hidden] {
+  display: none;
+}
+
 .map-view {
   display: flex;
   flex-direction: column;
@@ -1230,11 +1612,163 @@ body.in-room .nav {
   margin-top: 4px;
 }
 
+/* a group of dots closer than a thumb can separate */
+.map-cluster {
+  cursor: pointer;
+}
+
+.map-cluster-hit {
+  fill: transparent;
+}
+
+.map-cluster-dot {
+  stroke: #05070c;
+  stroke-width: 0.8;
+  transition: stroke 300ms ease, opacity 300ms ease;
+}
+
+.map-cluster:hover .map-cluster-dot,
+.map-cluster:focus-visible .map-cluster-dot,
+.map-cluster.sel .map-cluster-dot {
+  stroke: var(--gold);
+  stroke-width: 1.2;
+}
+
+.map-cluster:focus-visible {
+  outline: none;
+}
+
+.map-cluster:focus-visible .map-cluster-dot {
+  filter: drop-shadow(0 0 2px var(--gold));
+}
+
+.map-cluster-count {
+  fill: #05070c;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  pointer-events: none;
+  user-select: none;
+}
+
+.map-picks {
+  display: flex;
+  flex-direction: column;
+}
+
+.map-picks-title {
+  margin: 0 0 4px;
+  font-size: clamp(14px, 3.6vw, 16px);
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  color: rgba(245, 230, 184, 0.9);
+}
+
+.map-pick {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-top: 1px solid rgba(245, 230, 184, 0.1);
+  margin: 0;
+  padding: 9px 0;
+  min-height: 44px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  text-align: left;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.map-pick-label {
+  font-size: clamp(15px, 4vw, 18px);
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  color: rgba(245, 230, 184, 0.86);
+  transition: color 300ms ease;
+}
+
+.map-pick:hover .map-pick-label,
+.map-pick:focus-visible .map-pick-label {
+  color: var(--pale);
+}
+
+.map-pick-where {
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  color: rgba(212, 175, 55, 0.78);
+}
+
+.map-pick-case {
+  font-size: clamp(12px, 3.2vw, 14px);
+  font-style: italic;
+  font-weight: 300;
+  color: rgba(245, 230, 184, 0.62);
+}
+
+.map-back {
+  appearance: none;
+  background: none;
+  border: 0;
+  margin: 2px 0 0;
+  padding: 8px 0;
+  min-height: 44px;
+  align-self: flex-start;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: rgba(212, 175, 55, 0.78);
+  cursor: pointer;
+  transition: color 300ms ease;
+}
+
+.map-back:hover {
+  color: var(--pale);
+}
+
 /* search */
 .search-view {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-key {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 7px;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 10px;
+  line-height: 1.2;
+  color: rgba(212, 175, 55, 0.66);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  border-radius: 2px;
+  pointer-events: none;
 }
 
 .search-input {
@@ -1243,7 +1777,7 @@ body.in-room .nav {
   border: 0;
   border-bottom: 1px solid rgba(212, 175, 55, 0.3);
   border-radius: 0;
-  padding: 8px 0;
+  padding: 8px 34px 8px 0;
   color: var(--pale);
   font-family: inherit;
   font-size: clamp(18px, 5vw, 24px);
@@ -1251,6 +1785,17 @@ body.in-room .nav {
   letter-spacing: 0.02em;
   outline: none;
   appearance: none;
+}
+
+.search-input::-webkit-search-cancel-button {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  background-color: rgba(212, 175, 55, 0.78);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 2l10 10M12 2L2 12' stroke='%23000' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 2l10 10M12 2L2 12' stroke='%23000' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  cursor: pointer;
 }
 
 .search-input::placeholder {
@@ -1292,9 +1837,10 @@ body.in-room .nav {
 
 .hit-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 14px;
+  gap: 4px 14px;
 }
 
 .hit-title {
@@ -1306,7 +1852,10 @@ body.in-room .nav {
 }
 
 .hit-theme {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  text-align: right;
   font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 9px;
   letter-spacing: 0.2em;
@@ -1318,10 +1867,7 @@ body.in-room .nav {
   font-weight: 300;
   line-height: 1.5;
   color: rgba(245, 230, 184, 0.6);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .hit mark {
@@ -1334,8 +1880,56 @@ body.in-room .nav {
 }
 
 .hit:hover .hit-title,
-.hit:focus-visible .hit-title {
+.hit:focus-visible .hit-title,
+.hit.active .hit-title {
   color: var(--gold);
+}
+
+.hit.active {
+  background: rgba(212, 175, 55, 0.07);
+  box-shadow: 0 0 0 10px rgba(212, 175, 55, 0.07);
+}
+
+.case-places {
+  margin: 10px 0 0;
+  font-size: clamp(12px, 3vw, 13px);
+  font-style: italic;
+  font-weight: 300;
+  line-height: 1.6;
+  color: rgba(245, 230, 184, 0.6);
+}
+
+.case-places-label {
+  font-style: normal;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(212, 175, 55, 0.66);
+}
+
+.case-places .link {
+  font-style: normal;
+  font-family: inherit;
+  font-size: inherit;
+  letter-spacing: 0.02em;
+  border-bottom: 0;
+  padding: 0;
+  color: rgba(245, 230, 184, 0.82);
+  text-decoration: underline;
+  text-decoration-color: rgba(212, 175, 55, 0.4);
+  text-underline-offset: 3px;
+}
+
+.case-sep {
+  color: rgba(212, 175, 55, 0.5);
+}
+
+.case-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 24px;
+  padding-top: 10px;
 }
 
 .share-note {
@@ -1343,41 +1937,6 @@ body.in-room .nav {
   font-size: 9px;
   letter-spacing: 0.2em;
   color: rgba(212, 175, 55, 0.72);
-}
-
-.case-steps {
-  display: flex;
-  gap: 18px;
-  max-width: 100%;
-  margin-left: auto;
-}
-
-.case-step {
-  appearance: none;
-  background: none;
-  border: 0;
-  padding: 4px 0;
-  font-family: inherit;
-  font-size: clamp(12px, 3vw, 13px);
-  font-style: italic;
-  font-weight: 300;
-  color: rgba(245, 230, 184, 0.62);
-  cursor: pointer;
-  min-height: 28px;
-  max-width: 46%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: color 400ms ease;
-}
-
-.case-step:hover:not(:disabled) {
-  color: var(--gold);
-}
-
-.case-step:disabled {
-  opacity: 0.2;
-  cursor: default;
 }
 
 @media (min-width: 900px) {
@@ -1411,13 +1970,15 @@ body.in-room .nav {
     padding: 34px 56px 30px;
   }
 
-  .mark,
-  .act,
-  .sound,
-  .recite,
-  .ref,
-  .method {
-    font-size: 10px;
+      .mark,
+    .act,
+    .sound,
+    .recite,
+    .ref,
+    .method,
+    .share,
+    .scene-kicker .scene-cases {
+      font-size: 10px;
   }
 
   .scene-note {
@@ -1435,6 +1996,10 @@ body.in-room .nav {
     gap: 16px;
   }
 
+  .ayah-live {
+    gap: 16px;
+  }
+
   .scene-title {
     font-size: 24px;
     letter-spacing: 0.2em;
@@ -1447,6 +2012,7 @@ body.in-room .nav {
   .arabic {
     font-size: 34px;
     line-height: 2.15;
+    min-height: 234px;
   }
 
   .arabic[data-len='mid'] {

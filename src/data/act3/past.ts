@@ -19,7 +19,7 @@ export const PAST: CaseFile[] = [
     changeMind:
       'For the sceptic: a modern crew raising a 60-tonne granite block with the tools of 2500 BCE. For the believer in a lost technology: one tool, one machine or one written instruction from the period that we cannot explain.',
     sources: [
-      "Merer's log, Wadi al-Jarf papyri (Tallet, 2014 and after)",
+      "Merer's log, Wadi al-Jarf papyri (Tallet, 2014 onward)",
       'Giza Plateau Mapping Project reports (Lehner)',
       'Herodotus, Histories, Book 2',
     ],
@@ -106,7 +106,7 @@ export const PAST: CaseFile[] = [
     ],
     gap: 'The years between his childhood and his mission are not recorded anywhere, in any source. That silence is real, and it is what the stories fill.',
     changeMind: 'A dated first-century document, in any language, that places him east of Judea.',
-    sources: ['Quran 4:157 (fetch the text, never type it)', 'Tacitus, Annals 15.44', 'Josephus, Antiquities 18'],
+    sources: ['Quran 4:157', 'Tacitus, Annals 15.44', 'Josephus, Antiquities 18'],
   },
   {
     n: 7,

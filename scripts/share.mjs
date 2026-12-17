@@ -18,6 +18,16 @@ await build({
 });
 const { CASES, ACT3_META } = await import('/tmp/act3.mjs?' + Date.now());
 
+await build({
+  entryPoints: ['src/data/acts.ts'],
+  bundle: true,
+  format: 'esm',
+  platform: 'neutral',
+  outfile: '/tmp/acts.mjs',
+  logLevel: 'silent',
+});
+const { SCENES } = await import('/tmp/acts.mjs?' + Date.now());
+
 GlobalFonts.registerFromPath('scripts/fonts/serif.ttf', 'Serif');
 GlobalFonts.registerFromPath('scripts/fonts/sans.ttf', 'Sans');
 
@@ -113,8 +123,15 @@ mkdirSync('public/share', { recursive: true });
 
 let total = 0;
 const jobs = [
+  ...SCENES.map((scene, i) => ({
+    file: `scene-${scene.slug}`,
+    kicker: `${scene.act} · scene ${i + 1} of ${SCENES.length}`,
+    title: scene.title,
+  })),
   { file: 'act-three', kicker: 'Act 3', title: ACT3_META.title },
   { file: 'the-veil', kicker: 'Act 3 · The Veil', title: 'The veil' },
+  { file: 'sources', kicker: 'Across the thirty cases', title: 'Sources' },
+  { file: 'timeline', kicker: 'From Adam to Muhammad', title: 'The timeline' },
   ...ACT3_META.themes.map((t) => ({ file: t.id, kicker: 'Act 3 · The Veil', title: t.title })),
   ...CASES.map((c) => ({
     file: `case-${c.slug}`,

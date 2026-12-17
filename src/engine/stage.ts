@@ -4,6 +4,7 @@ import {
   BufferGeometry,
   CanvasTexture,
   CatmullRomCurve3,
+  DataTexture,
   Clock,
   Color,
   DoubleSide,
@@ -288,6 +289,24 @@ const WATER_FRAG = /* glsl */ `
   }
 `;
 
+/** First frame only: the water colour, gold lane and fog without the wave work. */
+const WATER_WARM_FRAG = /* glsl */ `
+  varying vec3 vW;
+  uniform vec3 uDeep;
+  uniform vec3 uBlue;
+  uniform vec3 uGold;
+  uniform vec3 uFog;
+  uniform vec3 uLight;
+  void main() {
+    float x = abs(vW.x - uLight.x);
+    vec3 col = mix(uDeep, uBlue, 0.34);
+    col += uGold * (exp(-x * 0.05) * 0.035 + exp(-x * 0.012) * 0.011);
+    float d = length(vW.xz - cameraPosition.xz);
+    col = mix(col, uFog, smoothstep(30.0, 230.0, d));
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
 const RIDGE_VERT = /* glsl */ `
   varying float vH;
   uniform float uSeed;
@@ -466,6 +485,12 @@ export class Stage {
   private clock = new Clock();
   private root = new Group();
   private built: Built[] = [];
+  private deferred: Built[] = [];
+  /** Water material upgrades: the warm frame uses a light shader, then the full one. */
+  private swaps: (() => void)[] = [];
+  /** True once compileAsync has finished; before that a warm material must stay alive. */
+  private compiled = false;
+  private retired: ShaderMaterial[] = [];
   private pal: Palette = PALETTES.ominous;
   private data: Scene | null = null;
 
@@ -479,21 +504,24 @@ export class Stage {
   private finalMat!: ShaderMaterial;
 
   private tex: { glow: Texture; smoke: Texture; shaft: Texture };
+  private blackTex = new DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
   private pixel = Math.min(window.devicePixelRatio || 1, 1.6);
   private motion = true;
   private raf = 0;
   private t = 0;
   private width = 1;
   private height = 1;
+  private warming = true;
 
   onFirstFrame: (() => void) | null = null;
   private firstFrame = false;
   /** Wall-clock marks, in ms, for the first frame. Read by the perf harness. */
   readonly marks: Record<string, number> = {};
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, context?: WebGL2RenderingContext | WebGLRenderingContext) {
     this.renderer = new WebGLRenderer({
       canvas,
+      context,
       antialias: false,
       alpha: false,
       powerPreference: 'high-performance',
@@ -505,6 +533,7 @@ export class Stage {
     this.scene.add(this.root);
 
     this.tex = { glow: glowTexture(), smoke: smokeTexture(), shaft: shaftTexture() };
+    this.blackTex.needsUpdate = true;
 
     // fullscreen quad
     const quad = new Mesh(new PlaneGeometry(2, 2), new MeshBasicMaterial());
@@ -559,8 +588,9 @@ export class Stage {
   private quadMesh!: Mesh;
 
   private buildTargets(): void {
-    const w = Math.max(2, Math.floor(this.width * this.pixel));
-    const h = Math.max(2, Math.floor(this.height * this.pixel));
+    const q = this.warming ? 0.4 : 1;
+    const w = Math.max(2, Math.floor(this.width * this.pixel * q));
+    const h = Math.max(2, Math.floor(this.height * this.pixel * q));
     const bw = Math.max(2, Math.floor(w / 4));
     const bh = Math.max(2, Math.floor(h / 4));
 
@@ -568,6 +598,13 @@ export class Stage {
     this.bloomA?.dispose();
     this.bloomB?.dispose();
 
+    if (this.warming) {
+      /* First frame: a light 8-bit target, no multisample. Full targets on the next frame. */
+      this.rt = new WebGLRenderTarget(w, h, { depthBuffer: true, stencilBuffer: false });
+      this.bloomA = new WebGLRenderTarget(2, 2, { depthBuffer: false, stencilBuffer: false });
+      this.bloomB = new WebGLRenderTarget(2, 2, { depthBuffer: false, stencilBuffer: false });
+      return;
+    }
     this.rt = new WebGLRenderTarget(w, h, {
       type: HalfFloatType,
       depthBuffer: true,
@@ -622,7 +659,11 @@ export class Stage {
       const built = this.buildLayer(spec);
       if (!built) continue;
       this.built.push(built);
-      this.root.add(built.obj);
+      if (this.warming && (spec.kind === 'motes' || spec.kind === 'smoke')) {
+        this.deferred.push(built);
+      } else {
+        this.root.add(built.obj);
+      }
     }
     this.applyMood(data.mood);
     this.applyCamera(0);
@@ -672,6 +713,9 @@ export class Stage {
       .then(() => this.renderer.compileAsync(this.quadScene, this.quadCam))
       .then(() => {
         this.marks.compile = performance.now() - t0;
+        this.compiled = true;
+        for (const m of this.retired) m.dispose();
+        this.retired = [];
       });
   }
 
@@ -706,35 +750,54 @@ export class Stage {
     (f.uTime.value as number) = time;
 
     const r = this.renderer;
+    const warmFrame = !this.firstFrame;
     r.setRenderTarget(this.rt);
     r.clear();
     r.render(this.scene, this.camera);
 
-    // bloom: bright pass, blur, blur
     const q = this.quadMesh;
-    q.material = this.brightMat;
-    r.setRenderTarget(this.bloomA);
-    r.render(this.quadScene, this.quadCam);
+    if (warmFrame) {
+      // First frame: the scene and its grading only. Bloom, the motes and the
+      // full-size targets join on the next frame.
+      this.finalMat.uniforms.tBloom.value = this.blackTex;
+      q.material = this.finalMat;
+      r.setRenderTarget(null);
+      r.render(this.quadScene, this.quadCam);
+    } else {
+      // bloom: bright pass, blur, blur
+      q.material = this.brightMat;
+      r.setRenderTarget(this.bloomA);
+      r.render(this.quadScene, this.quadCam);
 
-    q.material = this.blurMat;
-    this.blurMat.uniforms.tDiffuse.value = this.bloomA.texture;
-    this.blurMat.uniforms.uDir.value.set(1 / this.bloomA.width, 0);
-    r.setRenderTarget(this.bloomB);
-    r.render(this.quadScene, this.quadCam);
+      q.material = this.blurMat;
+      this.blurMat.uniforms.tDiffuse.value = this.bloomA.texture;
+      this.blurMat.uniforms.uDir.value.set(1 / this.bloomA.width, 0);
+      r.setRenderTarget(this.bloomB);
+      r.render(this.quadScene, this.quadCam);
 
-    this.blurMat.uniforms.tDiffuse.value = this.bloomB.texture;
-    this.blurMat.uniforms.uDir.value.set(0, 1 / this.bloomA.height);
-    r.setRenderTarget(this.bloomA);
-    r.render(this.quadScene, this.quadCam);
+      this.blurMat.uniforms.tDiffuse.value = this.bloomB.texture;
+      this.blurMat.uniforms.uDir.value.set(0, 1 / this.bloomA.height);
+      r.setRenderTarget(this.bloomA);
+      r.render(this.quadScene, this.quadCam);
 
-    q.material = this.finalMat;
-    r.setRenderTarget(null);
-    r.render(this.quadScene, this.quadCam);
+      q.material = this.finalMat;
+      r.setRenderTarget(null);
+      r.render(this.quadScene, this.quadCam);
+    }
 
     if (!this.firstFrame) {
       this.firstFrame = true;
       this.marks.first = performance.now() - (this.marks.start ?? performance.now());
       this.onFirstFrame?.();
+      if (this.warming) {
+        this.warming = false;
+        for (const b of this.deferred) this.root.add(b.obj);
+        this.deferred = [];
+        for (const swap of this.swaps) swap();
+        this.swaps = [];
+        this.buildTargets();
+        this.bindTargets();
+      }
     }
   }
 
@@ -744,12 +807,16 @@ export class Stage {
       b.dispose();
     }
     this.built = [];
+    this.deferred = [];
+    this.swaps = [];
   }
 
   dispose(): void {
     this.stop();
     this.clearScene();
     window.removeEventListener('resize', this.resize);
+    for (const m of this.retired) m.dispose();
+    this.retired = [];
     this.renderer.dispose();
   }
 
@@ -788,20 +855,33 @@ export class Stage {
 
   private water(spec: LayerSpec): Built {
     const geo = new PlaneGeometry(700, 700, 1, 1);
+    const u = {
+      uTime: { value: 0 },
+      uCalm: { value: spec.calm ?? 1 },
+      uDeep: { value: this.pal.void.clone().multiplyScalar(1.3) },
+      uBlue: { value: this.pal.blue.clone().multiplyScalar(1.15) },
+      uGold: { value: this.pal.gold.clone() },
+      uFog: { value: this.pal.fog.clone() },
+      uLight: { value: new Vector3(0, 9.5, -58) },
+    };
     const mat = new ShaderMaterial({
       vertexShader: WATER_VERT,
       fragmentShader: WATER_FRAG,
-      uniforms: {
-        uTime: { value: 0 },
-        uCalm: { value: spec.calm ?? 1 },
-        uDeep: { value: this.pal.void.clone().multiplyScalar(1.3) },
-        uBlue: { value: this.pal.blue.clone().multiplyScalar(1.15) },
-        uGold: { value: this.pal.gold.clone() },
-        uFog: { value: this.pal.fog.clone() },
-        uLight: { value: new Vector3(0, 9.5, -58) },
-      },
+      uniforms: u,
     });
-    const mesh = new Mesh(geo, mat);
+    /* Heavier shader: compiles after the first frame, on the fade. */
+    const warm = this.warming
+      ? new ShaderMaterial({ vertexShader: WATER_VERT, fragmentShader: WATER_WARM_FRAG, uniforms: u })
+      : null;
+    const mesh = new Mesh(geo, warm ?? mat);
+    if (warm) {
+      this.swaps.push(() => {
+        mesh.material = mat;
+        /* compileAsync may still be watching this material's program: keep it until then. */
+        if (this.compiled) warm.dispose();
+        else this.retired.push(warm);
+      });
+    }
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.y = 0;
     return {
@@ -812,6 +892,7 @@ export class Stage {
       dispose: () => {
         geo.dispose();
         mat.dispose();
+        warm?.dispose();
       },
     };
   }

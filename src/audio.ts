@@ -14,6 +14,9 @@ const BEDS: Record<Bed, BedSpec> = {
   metal: { type: 'highpass', freq: 2600, q: 1.8, lfo: 0.11, depth: 500 },
 };
 
+/** How long a recitation file may take to load before the reader is told. */
+const LOAD_TIMEOUT = 10000;
+
 export class Sound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -21,6 +24,10 @@ export class Sound {
   private voice: GainNode | null = null;
   private source: AudioBufferSourceNode | null = null;
   private element: HTMLAudioElement | null = null;
+  private buffer: AudioBuffer | null = null;
+  private sourceStart = 0;
+  private pausedAt = 0;
+  private paused = false;
   private token = 0;
   private buffers = new Map<string, AudioBuffer>();
 
@@ -158,10 +165,14 @@ export class Sound {
     if (!this.ctx) return false;
     const token = ++this.token;
     this.stopVoice();
+    const started = performance.now();
+    const left = () => Math.max(500, LOAD_TIMEOUT - (performance.now() - started));
 
-    let buffer = await this.load(paths.primary, this.ctx);
+    let buffer = await this.load(paths.primary, this.ctx, left());
     if (token !== this.token) return false;
-    if (!buffer && paths.fallback !== paths.primary) buffer = await this.load(paths.fallback, this.ctx);
+    if (!buffer && paths.fallback !== paths.primary && performance.now() - started < LOAD_TIMEOUT) {
+      buffer = await this.load(paths.fallback, this.ctx, left());
+    }
     if (token !== this.token) return false;
 
     if (buffer) {
@@ -173,6 +184,10 @@ export class Sound {
       };
       src.start();
       this.source = src;
+      this.buffer = buffer;
+      this.sourceStart = this.ctx.currentTime;
+      this.pausedAt = 0;
+      this.paused = false;
       return true;
     }
 
@@ -181,20 +196,97 @@ export class Sound {
     try {
       this.element?.pause();
       const el = new Audio(url);
-      el.addEventListener('ended', () => this.onEnded?.());
+      el.addEventListener('ended', () => {
+        if (this.element === el) this.onEnded?.();
+      });
       this.element = el;
-      await el.play();
+      this.paused = false;
+      this.pausedAt = 0;
+      await new Promise<void>((resolve, reject) => {
+        const timer = window.setTimeout(() => reject(new Error('timeout')), left());
+        el.play().then(
+          () => {
+            window.clearTimeout(timer);
+            resolve();
+          },
+          (err) => {
+            window.clearTimeout(timer);
+            reject(err);
+          },
+        );
+      });
+      if (token !== this.token) {
+        el.pause();
+        return false;
+      }
       return true;
     } catch {
+      if (this.element) {
+        this.element.pause();
+        this.element = null;
+      }
       return false;
     }
   }
 
-  private async load(path: string, ctx: AudioContext): Promise<AudioBuffer | null> {
+  /** Pause the ayah where it is. True when there was a playing ayah to pause. */
+  pause(): boolean {
+    if (this.paused) return true;
+    if (this.source && this.ctx) {
+      this.pausedAt = Math.max(0, this.ctx.currentTime - this.sourceStart);
+      this.source.onended = null;
+      try {
+        this.source.stop();
+      } catch {
+        /* already stopped */
+      }
+      this.source = null;
+      this.paused = true;
+      return true;
+    }
+    if (this.element) {
+      this.element.pause();
+      this.paused = true;
+      return true;
+    }
+    return false;
+  }
+
+  /** Continue the ayah from where pause() left it. True when it resumed. */
+  resume(): boolean {
+    if (!this.paused) return false;
+    if (this.buffer && this.ctx && this.voice) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.buffer;
+      src.connect(this.voice);
+      const token = this.token;
+      src.onended = () => {
+        if (token === this.token) this.onEnded?.();
+      };
+      const from = Math.min(this.pausedAt, Math.max(0, this.buffer.duration - 0.02));
+      src.start(0, from);
+      this.source = src;
+      this.sourceStart = this.ctx.currentTime - from;
+      this.paused = false;
+      return true;
+    }
+    if (this.element) {
+      this.paused = false;
+      void this.element.play().catch(() => {
+        this.paused = true;
+      });
+      return true;
+    }
+    return false;
+  }
+
+  private async load(path: string, ctx: AudioContext, timeout: number): Promise<AudioBuffer | null> {
     const hit = this.buffers.get(path);
     if (hit) return hit;
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), timeout);
     try {
-      const res = await fetch(path);
+      const res = await fetch(path, { signal: ctrl.signal });
       if (!res.ok) return null;
       if (!/audio|octet-stream/.test(res.headers.get('content-type') ?? '')) return null;
       const bytes = await res.arrayBuffer();
@@ -203,20 +295,28 @@ export class Sound {
       return buffer;
     } catch {
       return null;
+    } finally {
+      window.clearTimeout(timer);
     }
   }
 
   private stopVoice(): void {
-    try {
-      this.source?.stop();
-    } catch {
-      /* already stopped */
+    if (this.source) {
+      this.source.onended = null;
+      try {
+        this.source.stop();
+      } catch {
+        /* already stopped */
+      }
     }
     this.source = null;
     if (this.element) {
       this.element.pause();
       this.element = null;
     }
+    this.buffer = null;
+    this.paused = false;
+    this.pausedAt = 0;
   }
 
   stop(): void {
