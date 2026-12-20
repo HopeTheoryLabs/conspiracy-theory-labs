@@ -149,10 +149,123 @@
       <div class="page-fail" id="pageFail" role="alert" hidden>
         <h1 class="room-title">This page could not load</h1>
         <p class="room-note">Check your connection, then try again.</p>
-        <button class="link page-retry" id="pageRetry" type="button">try again.</button>
+        <button class="link page-retry" id="pageRetry" type="button">try again</button>
       </div>
 
       <nav class="nav" aria-label="Scenes">
         <button class="step" id="prev" type="button" aria-label="Previous scene">‹</button>
         <div class="progress" id="progress"></div>
-        <button class="step" id="next" type="button" aria-label="Next scene">›
+        <button class="step" id="next" type="button" aria-label="Next scene">›</button>
+      </nav>
+    </main>
+
+    <p class="stage-note" id="stageNote" role="status" hidden></p>
+    <p class="stage-hint" id="stageHint" aria-hidden="true" hidden>drag to look</p>
+
+    <div class="menu-backdrop" id="menuBackdrop" hidden></div>
+    <aside class="site-menu" id="site-menu" role="dialog" aria-modal="true" aria-labelledby="menuTitle" hidden>
+      <div class="menu-top">
+        <p class="menu-title" id="menuTitle">Menu</p>
+        <button class="menu-close" id="menuClose" type="button">close</button>
+      </div>
+      <p class="menu-here" id="menuHere"></p>
+      <nav class="menu-nav" aria-label="Site sections">
+        <p class="menu-group">Read</p>
+        <a href="#/scene-1">The opening</a>
+        <a href="#/timeline">The timeline</a>
+        <p class="menu-group">Act 3 · The Veil</p>
+        <a href="#/the-veil">The veil</a>
+        <a href="#/act-three">The cases</a>
+        <a href="#/hidden-past">The Hidden Past</a>
+        <a href="#/hidden-hand">The Hidden Hand</a>
+        <a href="#/hidden-now">The Hidden Now</a>
+        <a href="#/map">The map</a>
+        <a href="#/search">Search</a>
+        <a href="#/sources">Sources</a>
+        <p class="menu-group">About</p>
+        <a href="#/how-it-works">How it works</a>
+      </nav>
+    </aside>
+
+    <div class="story" id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle" hidden>
+      <div class="story-backdrop" id="storyBackdrop"></div>
+      <div class="story-panel">
+        <header class="story-head">
+          <p class="story-kicker" id="storyKicker"></p>
+          <h2 class="story-title" id="storyTitle"></h2>
+          <button class="story-close" id="storyClose" type="button">close</button>
+        </header>
+        <div class="story-visual" id="storyVisual" aria-hidden="true"></div>
+        <p class="story-caption" id="storyCaption" aria-live="polite"></p>
+        <footer class="story-foot">
+          <div class="story-dots" id="storyDots"></div>
+          <div class="story-nav">
+            <button class="story-prev" id="storyPrev" type="button" aria-label="Previous step">‹</button>
+            <button class="story-next" id="storyNext" type="button" aria-label="Next step">›</button>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <noscript>
+      <div class="noscript">
+        <p>Conspiracy Theory Labs is a slow reading of the Quran, scene by scene, then the record and the claims behind thirty conspiracy theories.</p>
+        <p>It needs JavaScript to fetch each ayah and to draw the scenes.</p>
+      </div>
+    </noscript>
+
+    <script>
+      /* Before the app bundle arrives: show the room placeholder on room routes,
+         and a plain way back if the page itself fails to load. */
+      (function () {
+        var raw = location.hash.replace(/^#\/?/, '').split(/[?&]/)[0];
+        var roomRoutes = {
+          'the-veil': 1, 'act-three': 1, 'hidden-past': 1, 'hidden-hand': 1, 'hidden-now': 1,
+          'map': 1, 'search': 1, 'sources': 1, 'timeline': 1, 'how-it-works': 1
+        };
+        var loader = document.getElementById('roomLoading');
+        if (/^case-/.test(raw) || roomRoutes[raw]) {
+          document.body.classList.add('in-room', 'room-pending');
+          if (loader) loader.hidden = false;
+        } else {
+          /* The real head for this scene before the app bundle arrives. */
+          var heads = {"scene-2":{"a":"Act 1 · Before Us","t":"The pen and what is written","n":"The pen as the first instrument of record.","b":1},"the-pen":{"a":"Act 1 · Before Us","t":"The pen and what is written","n":"The pen as the first instrument of record.","b":1},"scene-3":{"a":"Act 1 · Before Us","t":"Six days","n":"Six days for the heavens and the earth. No fatigue, no rest taken."},"six-days":{"a":"Act 1 · Before Us","t":"Six days","n":"Six days for the heavens and the earth. No fatigue, no rest taken."},"scene-4":{"a":"Act 1 · Before Us","t":"The heaven was smoke","n":"Before form: smoke. It was told to come, and it came."},"the-smoke":{"a":"Act 1 · Before Us","t":"The heaven was smoke","n":"Before form: smoke. It was told to come, and it came."},"scene-5":{"a":"Act 1 · Before Us","t":"Seven heavens, layer on layer","n":"Seven heavens in layers. No inconsistency in the creation of the Merciful."},"seven-heavens":{"a":"Act 1 · Before Us","t":"Seven heavens, layer on layer","n":"Seven heavens in layers. No inconsistency in the creation of the Merciful."},"scene-6":{"a":"Act 1 · Before Us","t":"Lamps in the lowest heaven","n":"The nearest heaven adorned with lamps, and with a guarding."},"lamps-and-stars":{"a":"Act 1 · Before Us","t":"Lamps in the lowest heaven","n":"The nearest heaven adorned with lamps, and with a guarding."},"scene-7":{"a":"Act 1 · Before Us","t":"The earth spread out","n":"A resting place, with mountains set in it so it does not shift."},"earth-spread":{"a":"Act 1 · Before Us","t":"The earth spread out","n":"A resting place, with mountains set in it so it does not shift."},"scene-8":{"a":"Act 1 · Before Us","t":"Every living thing from water","n":"Life from water, and dead land brought back to life."},"every-living-thing":{"a":"Act 1 · Before Us","t":"Every living thing from water","n":"Life from water, and dead land brought back to life."},"scene-9":{"a":"Act 1 · Before Us","t":"Messengers with wings","n":"Angels as messengers, with wings two, three and four. Shown as light only.","b":1},"angels-of-light":{"a":"Act 1 · Before Us","t":"Messengers with wings","n":"Angels as messengers, with wings two, three and four. Shown as light only.","b":1},"scene-10":{"a":"Act 1 · Before Us","t":"The refusal","n":"One refused to bow. Dust, sound, and absence. No figure is shown."},"the-refusal":{"a":"Act 1 · Before Us","t":"The refusal","n":"One refused to bow. Dust, sound, and absence. No figure is shown."},"scene-11":{"a":"Act 1 · Before Us","t":"The names","n":"Adam is taught the names, all of them. Act 1 ends here."},"the-names":{"a":"Act 1 · Before Us","t":"The names","n":"Adam is taught the names, all of them. Act 1 ends here."},"scene-12":{"a":"Act 2 · The Messengers","t":"Adam","n":"We were made from dust, and mercy came before the punishment did."},"adam":{"a":"Act 2 · The Messengers","t":"Adam","n":"We were made from dust, and mercy came before the punishment did."},"scene-13":{"a":"Act 2 · The Messengers","t":"Nuh","n":"A warning is a mercy, and it can be refused."},"nuh":{"a":"Act 2 · The Messengers","t":"Nuh","n":"A warning is a mercy, and it can be refused."},"scene-14":{"a":"Act 2 · The Messengers","t":"Ibrahim","n":"Everything that rises and sets is not the One who made it rise."},"ibrahim":{"a":"Act 2 · The Messengers","t":"Ibrahim","n":"Everything that rises and sets is not the One who made it rise."},"scene-15":{"a":"Act 2 · The Messengers","t":"Musa","n":"The smallest hand, given a command, can open a sea."},"musa":{"a":"Act 2 · The Messengers","t":"Musa","n":"The smallest hand, given a command, can open a sea."},"scene-16":{"a":"Act 2 · The Messengers","t":"Dawud and Sulaiman","n":"A kingdom is a loan, and it answers to the One who lent it."},"dawud-sulaiman":{"a":"Act 2 · The Messengers","t":"Dawud and Sulaiman","n":"A kingdom is a loan, and it answers to the One who lent it."},"scene-17":{"a":"Act 2 · The Messengers","t":"Yunus","n":"The darkest place still hears a voice that admits its fault."},"yunus":{"a":"Act 2 · The Messengers","t":"Yunus","n":"The darkest place still hears a voice that admits its fault."},"scene-18":{"a":"Act 2 · The Messengers","t":"Isa","n":"A miracle is never the power of the one who carries it."},"isa":{"a":"Act 2 · The Messengers","t":"Isa","n":"A miracle is never the power of the one who carries it."},"scene-19":{"a":"Act 2 · The Messengers","t":"Muhammad","n":"The book closes here, and the mercy does not.","b":1},"muhammad":{"a":"Act 2 · The Messengers","t":"Muhammad","n":"The book closes here, and the mercy does not.","b":1}};
+          var head = heads[raw];
+          if (head) {
+            var T = document.getElementById('title'), N = document.getElementById('note'), A = document.getElementById('act');
+            if (A) A.textContent = head.a;
+            if (T) T.textContent = head.t;
+            if (N) N.textContent = head.n;
+            if (head.b) {
+              var B = document.getElementById('basmala');
+              if (B) { B.hidden = false; B.dataset.hold = 'true'; }
+            }
+          }
+        }
+        window.__ctlBooted = false;
+        var failed = false;
+        window.__ctlShowFail = function (mainDead) {
+          if (failed) return;
+          failed = true;
+          document.body.classList.add('boot-failed');
+          document.body.classList.remove('room-pending');
+          if (mainDead) document.body.classList.add('boot-dead');
+          if (loader) loader.hidden = true;
+          var f = document.getElementById('pageFail');
+          if (f) f.hidden = false;
+        };
+        var timer = setTimeout(function () { if (!window.__ctlBooted) window.__ctlShowFail(true); }, 10000);
+        window.__ctlBootTimer = timer;
+        window.addEventListener('error', function (e) {
+          if (e.target && e.target.tagName === 'SCRIPT' && /\/assets\/index-|\/src\/main/.test(e.target.src || '')) {
+            clearTimeout(timer);
+            window.__ctlShowFail(true);
+          }
+        }, true);
+        var retry = document.getElementById('pageRetry');
+        if (retry) retry.addEventListener('click', function () { location.reload(); });
+      })();
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
