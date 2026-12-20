@@ -1,1 +1,36 @@
-REAL_FULL_INDEX_HTML
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#05070c" />
+    <link rel="preconnect" href="https://api.alquran.cloud" />
+    <script>
+      (function () {
+        var h = location.hash.replace(/^#\/?/, '').split(/[?&]/)[0];
+        if (h && h !== 'scene-1' && h !== 'throne-over-water') return;
+        var l = document.createElement('link');
+        l.rel = 'preload';
+        l.as = 'fetch';
+        l.crossOrigin = 'anonymous';
+        l.href =
+          'https://api.alquran.cloud/v1/ayah/11:7/editions/quran-uthmani,en.sahih,en.arberry,bn.bengali,ar.abdulbasitmurattal,ar.alafasy';
+        document.head.appendChild(l);
+      })();
+    </script>
+    <title>Conspiracy Theory Labs — Truth first. Then the story.</title>
+    <meta name="description" content="A slow timeline of the Quran, scene by scene, then the record and the claims behind thirty conspiracy theories. No verdicts, just what the record shows." />
+    <link rel="canonical" href="https://conspiracy-theory-labs-9wfzu7.freebuff.site/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/cormorant-300.woff2" as="font" type="font/woff2" crossorigin />
+    <script type="application/ld+json" id="ld-site">
+      {"@context":"https://schema.org","@type":"WebSite","name":"Conspiracy Theory Labs","url":"https://conspiracy-theory-labs-9wfzu7.freebuff.site/"}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <main class="shell" id="main" tabindex="-1"></main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
